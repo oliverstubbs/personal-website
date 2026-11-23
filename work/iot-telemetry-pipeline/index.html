@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-grain-cards>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IoT telemetry pipeline &middot; Oliver Stubbs</title>
+  <meta name="description" content="What it is An R&D project during my year at Axisops: an Internet of Things system for agriculture. Multi-sensor edge devices sit out on farmland,...">
+
+  <meta property="og:site_name" content="Oliver Stubbs">
+  <meta property="og:title" content="IoT telemetry pipeline &middot; Oliver Stubbs">
+  <meta property="og:description" content="What it is An R&D project during my year at Axisops: an Internet of Things system for agriculture. Multi-sensor edge devices sit out on farmland,...">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://oliver.stubbs.me.uk/work/iot-telemetry-pipeline">
+
+  <meta property="og:image" content="https://oliver.stubbs.me.uk/images/record.png">
+  <meta property="og:image:alt" content="A hand-drawn record">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:image" content="https://oliver.stubbs.me.uk/images/record.png">
+  <link rel="canonical" href="https://oliver.stubbs.me.uk/work/iot-telemetry-pipeline">
+
+  <script>
+    try {
+      var t = localStorage.getItem("theme");
+      if (t) document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+
+  <link rel="stylesheet" href="https://oliver.stubbs.me.uk/theme/css/style.css?v=2">
+  <link rel="icon" type="image/png" href="https://oliver.stubbs.me.uk/images/favicon.png?v=2">
+  <link rel="apple-touch-icon" href="https://oliver.stubbs.me.uk/images/record.png">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav__in">
+    <a class="nav__home" href="https://oliver.stubbs.me.uk/">Oliver Stubbs</a>
+    <nav class="nav__links">
+      <a href="https://oliver.stubbs.me.uk/work/" aria-current="page">Work</a>
+      <a href="https://oliver.stubbs.me.uk/about/" >About</a>
+    </nav>
+    <button class="toggle" type="button" id="theme-toggle" aria-label="Switch between light and dark">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+      </svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<article class="wrap article">
+  <a class="back" href="https://oliver.stubbs.me.uk/work/">&larr; Work</a>
+
+  <header class="article__head">
+    <h1 class="article__title">IoT telemetry pipeline</h1>
+<p class="card__context">Professional work</p>    <ul class="tags" style="margin-top: var(--s-2)"><li>Python</li><li>RabbitMQ</li><li>TimescaleDB</li><li>MQTT</li><li>REST</li></ul>
+  </header>
+
+  <div class="article__body"><h2>What it is</h2>
+<p>An R&amp;D project during my year at <strong>Axisops</strong>: an Internet of Things system for agriculture. Multi-sensor edge devices sit out on farmland, collect readings, and feed them into a centralised system that stores them, serves them, and gives analysis and machine learning something to work from. The aim is insight that helps farmers and landowners run their land more efficiently and make better-informed decisions.</p>
+<p>Devices publish over MQTT. A RabbitMQ broker routes the traffic and holds it while a set of small Python services work through it. An internal API owns the time-series database and is the only way to it; a public API serves users, their devices and the data itself. A React dashboard puts that in front of the person, who can graph it or pull it out as CSV.</p>
+<p>A fleet of devices in the field, one pipeline, edge to browser.</p>
+<h2>What I built</h2>
+<p><strong>Edge devices.</strong> Microcontroller boards carrying several sensors each, mostly Raspberry Pi Picos and ESP32s, programmed in MicroPython and C. They cover everything from reading simple digital sensors to driving motors. Each board packages its readings and publishes on a schedule, and is designed to be dropped onto a site and bound to an account rather than configured by hand.</p>
+<p><strong>Messaging.</strong> MQTT from the devices, with RabbitMQ behind it bridging MQTT and AMQP. Several queues, with routing, retries and dead-letter queues for messages that could not be delivered. One central broker meant every API and helper service talked to the same place, it scaled as the fleet grew, and it gave a route back <em>to</em> the devices rather than only away from them, so device settings can be changed remotely.</p>
+<p><strong>Storage.</strong> TimescaleDB, because every reading arrives with a timestamp and a model wants an evenly spaced series rather than raw arrivals. Timescale buckets rows by time, so a sensor's history comes back at whatever interval the question needs, which is also what keeps the dashboard's graphs and CSV exports fast as the history grows. Users, devices and readings are normalised into their own tables, so a device's details live in one row rather than being copied onto every reading it has ever sent.</p>
+<p><strong>Two APIs, split by who is calling.</strong> An internal one that owns the database and is the only thing permitted to touch it, so every other component asks it rather than running its own queries. A separate public one for everything outside: users, their devices, and the data itself. The database stays behind a single door, and the external surface can change shape without anything internal noticing.</p>
+<p><strong>Services between the two.</strong> A handful of small Python services sit behind the broker and reach storage only through the internal API, so the layering holds all the way down rather than being a rule the edges follow and the middle ignores.</p>
+<p><strong>Ownership and access.</strong> A device is bound to a user's account, so its readings arrive as theirs, and can be released again later. People sign in with tokens; devices authenticate with their own keys rather than borrowing a user's session. Admin is a separate role, and both APIs have test suites that run every endpoint as an ordinary user and again as an admin.</p>
+<p><strong>Dashboard.</strong> A React and TypeScript single-page app against the public API. Your devices and their readings, graphed and exportable as CSV, account settings, and admin screens for users, devices and device types.</p>
+<p><strong>Data ready for analysis.</strong> Every reading lands related to its device, its owner and its time, so a clean time range for one device or one account is a single query. That is the shape an analyst or a model needs. These devices aren't aware they're on farmland, so the pipeline would carry any fleet of devices reporting readings over time.</p>
+<p>Alongside the build I wrote the documentation, presented progress to the whole team regularly, and gave the final technical demo.</p>
+<h2>What I learned</h2>
+<p>RabbitMQ is where I lost the most time, and a bug I still remember was a binding that did not match. Messages were published successfully, routed nowhere, and consumed by nobody. Nothing failed: the publisher got its acknowledgement, no consumer raised anything, and the only symptom was data that should have arrived and had not. By the time I noticed the asynchronous problem, whatever caused it had finished and moved on.</p>
+<p>Making one service the only thing that touches the database is the decision I would defend hardest. It felt like a pointless extra hop every time I added an endpoint. But the schema could change without hunting through every service that had read a table, and a rule had one place to live rather than several that all had to agree.</p>
+<p>Each piece worked on its own long before the system did. The time went on getting them to keep talking when one of them failed, which turned out to be a different skill from making any of them work.</p>
+<p>The tests that earned their keep were the ones checking who gets refused rather than who gets through.</p>
+<h2>What I would add next</h2>
+<p>Firmware updates delivered over MQTT, so devices in the field could be updated remotely rather than by hand. I had started looking at it and did not finish.</p>
+<h2>Personal thoughts</h2>
+<p>I really enjoyed this project. It was the biggest thing I had built, and getting the whole pipeline working end to end was the best part. I'm grateful I got to work on it, alongside plenty of other things, during my year at Axisops.</p></div>
+</article>
+<script src="https://oliver.stubbs.me.uk/theme/js/lightbox.js" defer></script>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <p>&copy; 2026 Oliver Stubbs</p>
+    <nav>
+      <a href="mailto:oliversestubbs+site@gmail.com">Email</a>
+      <a href="https://github.com/oliverstubbs" rel="me noopener" target="_blank">GitHub</a>
+      <a href="https://www.linkedin.com/in/oliversestubbs" rel="me noopener" target="_blank">LinkedIn</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var btn = document.getElementById("theme-toggle");
+    if (!btn) return;
+    var root = document.documentElement;
+    function sync() {
+      var dark = root.dataset.theme
+        ? root.dataset.theme === "dark"
+        : matchMedia("(prefers-color-scheme: dark)").matches;
+      btn.toggleAttribute("data-dark", dark);
+    }
+    btn.addEventListener("click", function () {
+      var dark = root.dataset.theme
+        ? root.dataset.theme === "dark"
+        : matchMedia("(prefers-color-scheme: dark)").matches;
+      root.dataset.theme = dark ? "light" : "dark";
+      try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+      sync();
+    });
+    sync();
+  })();
+</script>
+</body>
+</html>
